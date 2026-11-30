@@ -6,10 +6,32 @@ from typing import Optional
 
 @dataclass
 class QualifiedConfirmation:
-    company_name: str
-    company_city: str
-    company_zip: str
-    company_street: str
+    """BZSt qualified confirmation (§ 18e UStG) as returned by GET /v1/validate.
+
+    Each ``*_match`` is one of ``match``, ``mismatch``, ``not_queried`` or ``not_provided``.
+    """
+
+    name_match: str
+    city_match: str
+    zip_match: str
+    street_match: str
+    receipt_id: Optional[str] = None
+    issued_at: Optional[str] = None
+    content_hash: Optional[str] = None
+    source: Optional[str] = None
+
+    @classmethod
+    def from_dict(cls, data: dict) -> QualifiedConfirmation:
+        return cls(
+            name_match=data["name_match"],
+            city_match=data["city_match"],
+            zip_match=data["zip_match"],
+            street_match=data["street_match"],
+            receipt_id=data.get("receipt_id"),
+            issued_at=data.get("issued_at"),
+            content_hash=data.get("content_hash"),
+            source=data.get("source"),
+        )
 
 
 @dataclass
@@ -40,7 +62,7 @@ class ValidationResult:
             source=data["source"],
             source_timestamp=data["source_timestamp"],
             cache=data["cache"],
-            qualified_confirmation=QualifiedConfirmation(**qc) if qc else None,
+            qualified_confirmation=QualifiedConfirmation.from_dict(qc) if qc else None,
             request_id=data["request_id"],
             requested_at=data["requested_at"],
         )
