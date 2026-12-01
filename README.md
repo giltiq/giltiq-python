@@ -55,7 +55,7 @@ with Giltiq(api_key="your-api-key") as client:
         ),
     )
     if result.qualified_confirmation:
-        print(result.qualified_confirmation.company_name)
+        print(result.qualified_confirmation.name_match, result.qualified_confirmation.receipt_id)
 ```
 
 `requester_vat_id` is required for qualified requests: it must be your own German VAT
