@@ -27,6 +27,11 @@ with Giltiq(api_key="your-api-key") as client:
     # Check API status
     status = client.status()
     print(status.vies_status, status.bzst_status)
+
+    # Accounts created without an email (agents) must claim one before checkout
+    if client.claim_status().status == "unclaimed":
+        claim = client.claim()  # hand claim.claim_url to a human (valid 1h)
+        # or: client.claim(email="billing@example.com") to send the verification mail now
 ```
 
 ### Async

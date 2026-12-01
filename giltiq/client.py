@@ -6,7 +6,14 @@ from urllib.parse import quote
 
 import httpx
 
-from .models import StatusResult, UsageResult, ValidateOptions, ValidationResult
+from .models import (
+    ClaimResult,
+    ClaimStatusResult,
+    StatusResult,
+    UsageResult,
+    ValidateOptions,
+    ValidationResult,
+)
 
 
 class GiltiqApiError(Exception):
@@ -74,6 +81,24 @@ class Giltiq:
     def status(self) -> StatusResult:
         data = self._request("GET", "/v1/status")
         return StatusResult.from_dict(data)
+
+    def claim_status(self) -> ClaimStatusResult:
+        """Whether this account already has a verified email (GET /v1/account/claim)."""
+        return ClaimStatusResult.from_dict(self._request("GET", "/v1/account/claim"))
+
+    def claim(self, email: Optional[str] = None, lang: Optional[str] = None) -> ClaimResult:
+        """Start the claim flow (POST /v1/account/claim) for an account created without an email.
+
+        Required before checkout. Without ``email`` you get a ``claim_url`` to hand to a human;
+        with it the verification mail is sent now. Raises GiltiqApiError ALREADY_CLAIMED (409)
+        if the account already has a verified email; 429 after 3 starts per hour.
+        """
+        body: dict[str, str] = {}
+        if email:
+            body["email"] = email
+        if lang:
+            body["lang"] = lang
+        return ClaimResult.from_dict(self._request("POST", "/v1/account/claim", json=body))
 
     def _request(self, method: str, path: str, **kwargs: Any) -> dict:
         for attempt in range(self.retries + 1):
@@ -154,6 +179,24 @@ class AsyncGiltiq:
     async def status(self) -> StatusResult:
         data = await self._request("GET", "/v1/status")
         return StatusResult.from_dict(data)
+
+    async def claim_status(self) -> ClaimStatusResult:
+        """Whether this account already has a verified email (GET /v1/account/claim)."""
+        return ClaimStatusResult.from_dict(await self._request("GET", "/v1/account/claim"))
+
+    async def claim(self, email: Optional[str] = None, lang: Optional[str] = None) -> ClaimResult:
+        """Start the claim flow (POST /v1/account/claim) for an account created without an email.
+
+        Required before checkout. Without ``email`` you get a ``claim_url`` to hand to a human;
+        with it the verification mail is sent now. Raises GiltiqApiError ALREADY_CLAIMED (409)
+        if the account already has a verified email; 429 after 3 starts per hour.
+        """
+        body: dict[str, str] = {}
+        if email:
+            body["email"] = email
+        if lang:
+            body["lang"] = lang
+        return ClaimResult.from_dict(await self._request("POST", "/v1/account/claim", json=body))
 
     async def _request(self, method: str, path: str, **kwargs: Any) -> dict:
         import asyncio
