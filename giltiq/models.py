@@ -115,3 +115,30 @@ class ValidateOptions:
     company_city: Optional[str] = None
     company_zip: Optional[str] = None
     force_live: bool = False
+
+
+@dataclass
+class ClaimStatusResult:
+    status: str  # "claimed" | "unclaimed"
+    email_verified: bool
+
+    @classmethod
+    def from_dict(cls, data: dict) -> ClaimStatusResult:
+        return cls(status=data["status"], email_verified=bool(data["email_verified"]))
+
+
+@dataclass
+class ClaimResult:
+    # Short-lived (1h) link a human opens to enter and verify an email.
+    claim_url: str
+    expires_at: str
+    # True whenever an email was supplied; does not reveal whether the address already has an account.
+    verification_sent: bool
+
+    @classmethod
+    def from_dict(cls, data: dict) -> ClaimResult:
+        return cls(
+            claim_url=data["claim_url"],
+            expires_at=data["expires_at"],
+            verification_sent=bool(data["verification_sent"]),
+        )
