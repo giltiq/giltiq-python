@@ -114,6 +114,9 @@ class ValidateOptions:
     company_name: Optional[str] = None
     company_city: Optional[str] = None
     company_zip: Optional[str] = None
+    company_street: Optional[str] = None
+    # Your own label stored on the receipt, e.g. an invoice number (max 128 chars).
+    reference: Optional[str] = None
     force_live: bool = False
 
 

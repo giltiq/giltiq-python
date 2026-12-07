@@ -68,6 +68,10 @@ class Giltiq:
                 params["company_city"] = options.company_city
             if options.company_zip:
                 params["company_zip"] = options.company_zip
+            if options.company_street:
+                params["company_street"] = options.company_street
+            if options.reference:
+                params["reference"] = options.reference
             if options.force_live:
                 params["force_live"] = "true"
 
@@ -166,6 +170,10 @@ class AsyncGiltiq:
                 params["company_city"] = options.company_city
             if options.company_zip:
                 params["company_zip"] = options.company_zip
+            if options.company_street:
+                params["company_street"] = options.company_street
+            if options.reference:
+                params["reference"] = options.reference
             if options.force_live:
                 params["force_live"] = "true"
 
