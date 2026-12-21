@@ -70,6 +70,19 @@ ID (DE + 9 digits) and is sent to BZSt as the requesting party. A missing or non
 value returns 400 `INVALID_REQUESTER_VAT_ID` before BZSt is called. Receipts belong to your
 account (not the API key), so they survive key rotation and plan downgrades.
 
+### Receipts
+
+```python
+receipt = client.get_qualified_confirmation("GQ-QC-20260410-A7K2M9P4R3")
+page = client.list_qualified_confirmations(reference="RE-2026-0042")  # page.items, page.next_cursor
+
+# Auditor check (public endpoint); optionally pass the hash printed on the receipt
+check = client.verify_qualified_confirmation(receipt.receipt_id, receipt.content_hash)
+# check.integrity: "verified" | "mismatch" | "unhashed"
+
+pdf_bytes = client.download_qualified_confirmation(receipt.receipt_id, "pdf")  # or "html"
+```
+
 ### Error Handling
 
 ```python

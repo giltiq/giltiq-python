@@ -9,6 +9,9 @@ import httpx
 from .models import (
     ClaimResult,
     ClaimStatusResult,
+    Receipt,
+    ReceiptList,
+    ReceiptVerification,
     StatusResult,
     UsageResult,
     ValidateOptions,
@@ -104,7 +107,53 @@ class Giltiq:
             body["lang"] = lang
         return ClaimResult.from_dict(self._request("POST", "/v1/account/claim", json=body))
 
-    def _request(self, method: str, path: str, **kwargs: Any) -> dict:
+    def get_qualified_confirmation(self, receipt_id: str) -> Receipt:
+        """Retrieve a stored receipt (GET /v1/qualified-confirmations/{receipt_id})."""
+        data = self._request("GET", f"/v1/qualified-confirmations/{quote(receipt_id, safe='')}")
+        return Receipt.from_dict(data)
+
+    def list_qualified_confirmations(
+        self,
+        reference: Optional[str] = None,
+        target_vat_id: Optional[str] = None,
+        limit: Optional[int] = None,
+        cursor: Optional[str] = None,
+    ) -> ReceiptList:
+        """List receipts, newest first (GET /v1/qualified-confirmations). Pass ``next_cursor`` as ``cursor`` for the next page."""
+        params: dict[str, str] = {}
+        if reference:
+            params["reference"] = reference
+        if target_vat_id:
+            params["target_vat_id"] = target_vat_id
+        if limit is not None:
+            params["limit"] = str(limit)
+        if cursor:
+            params["cursor"] = cursor
+        data = self._request("GET", "/v1/qualified-confirmations", params=params)
+        return ReceiptList.from_dict(data)
+
+    def verify_qualified_confirmation(
+        self, receipt_id: str, content_hash: Optional[str] = None
+    ) -> ReceiptVerification:
+        """Check that a receipt is unaltered (public endpoint). Pass the 64-hex hash printed on the receipt to also confirm it matches."""
+        params = {"content_hash": content_hash} if content_hash else {}
+        data = self._request(
+            "GET", f"/v1/qualified-confirmations/{quote(receipt_id, safe='')}/verify", params=params
+        )
+        return ReceiptVerification.from_dict(data)
+
+    def download_qualified_confirmation(self, receipt_id: str, format: str) -> bytes:
+        """Download a receipt as ``"html"`` or ``"pdf"`` (GET /v1/qualified-confirmations/{receipt_id}?format=...)."""
+        if format not in ("html", "pdf"):
+            raise ValueError("format must be 'html' or 'pdf'")
+        return self._request(
+            "GET",
+            f"/v1/qualified-confirmations/{quote(receipt_id, safe='')}",
+            params={"format": format},
+            raw=True,
+        )
+
+    def _request(self, method: str, path: str, raw: bool = False, **kwargs: Any) -> Any:
         for attempt in range(self.retries + 1):
             try:
                 response = self._client.request(method, path, **kwargs)
@@ -122,7 +171,7 @@ class Giltiq:
                         error.get("used"),
                         error.get("upgrade_url"),
                     )
-                return response.json()
+                return response.content if raw else response.json()
             except httpx.TimeoutException:
                 if attempt < self.retries:
                     continue
@@ -206,7 +255,53 @@ class AsyncGiltiq:
             body["lang"] = lang
         return ClaimResult.from_dict(await self._request("POST", "/v1/account/claim", json=body))
 
-    async def _request(self, method: str, path: str, **kwargs: Any) -> dict:
+    async def get_qualified_confirmation(self, receipt_id: str) -> Receipt:
+        """Retrieve a stored receipt (GET /v1/qualified-confirmations/{receipt_id})."""
+        data = await self._request("GET", f"/v1/qualified-confirmations/{quote(receipt_id, safe='')}")
+        return Receipt.from_dict(data)
+
+    async def list_qualified_confirmations(
+        self,
+        reference: Optional[str] = None,
+        target_vat_id: Optional[str] = None,
+        limit: Optional[int] = None,
+        cursor: Optional[str] = None,
+    ) -> ReceiptList:
+        """List receipts, newest first (GET /v1/qualified-confirmations). Pass ``next_cursor`` as ``cursor`` for the next page."""
+        params: dict[str, str] = {}
+        if reference:
+            params["reference"] = reference
+        if target_vat_id:
+            params["target_vat_id"] = target_vat_id
+        if limit is not None:
+            params["limit"] = str(limit)
+        if cursor:
+            params["cursor"] = cursor
+        data = await self._request("GET", "/v1/qualified-confirmations", params=params)
+        return ReceiptList.from_dict(data)
+
+    async def verify_qualified_confirmation(
+        self, receipt_id: str, content_hash: Optional[str] = None
+    ) -> ReceiptVerification:
+        """Check that a receipt is unaltered (public endpoint). Pass the 64-hex hash printed on the receipt to also confirm it matches."""
+        params = {"content_hash": content_hash} if content_hash else {}
+        data = await self._request(
+            "GET", f"/v1/qualified-confirmations/{quote(receipt_id, safe='')}/verify", params=params
+        )
+        return ReceiptVerification.from_dict(data)
+
+    async def download_qualified_confirmation(self, receipt_id: str, format: str) -> bytes:
+        """Download a receipt as ``"html"`` or ``"pdf"`` (GET /v1/qualified-confirmations/{receipt_id}?format=...)."""
+        if format not in ("html", "pdf"):
+            raise ValueError("format must be 'html' or 'pdf'")
+        return await self._request(
+            "GET",
+            f"/v1/qualified-confirmations/{quote(receipt_id, safe='')}",
+            params={"format": format},
+            raw=True,
+        )
+
+    async def _request(self, method: str, path: str, raw: bool = False, **kwargs: Any) -> Any:
         import asyncio
 
         for attempt in range(self.retries + 1):
@@ -226,7 +321,7 @@ class AsyncGiltiq:
                         error.get("used"),
                         error.get("upgrade_url"),
                     )
-                return response.json()
+                return response.content if raw else response.json()
             except httpx.TimeoutException:
                 if attempt < self.retries:
                     continue

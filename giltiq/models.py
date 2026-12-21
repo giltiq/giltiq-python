@@ -145,3 +145,71 @@ class ClaimResult:
             expires_at=data["expires_at"],
             verification_sent=bool(data["verification_sent"]),
         )
+
+
+@dataclass
+class Receipt:
+    """A stored qualified confirmation receipt (GET /v1/qualified-confirmations/{receipt_id})."""
+
+    receipt_id: str
+    receipt_version: int  # 0 = issued before checksums existed, 1 = hashed
+    reference: Optional[str]
+    target_vat_id: str
+    requester_vat_id: Optional[str]
+    input: dict
+    result: dict
+    bzst_request_id: Optional[str]
+    issued_at: str
+    content_hash: Optional[str]
+    source: str
+
+    @classmethod
+    def from_dict(cls, data: dict) -> Receipt:
+        return cls(
+            receipt_id=data["receipt_id"],
+            receipt_version=data["receipt_version"],
+            reference=data.get("reference"),
+            target_vat_id=data["target_vat_id"],
+            requester_vat_id=data.get("requester_vat_id"),
+            input=data["input"],
+            result=data["result"],
+            bzst_request_id=data.get("bzst_request_id"),
+            issued_at=data["issued_at"],
+            content_hash=data.get("content_hash"),
+            source=data["source"],
+        )
+
+
+@dataclass
+class ReceiptList:
+    items: list[Receipt]
+    next_cursor: Optional[str]  # None when there are no more pages
+
+    @classmethod
+    def from_dict(cls, data: dict) -> ReceiptList:
+        return cls(
+            items=[Receipt.from_dict(i) for i in data["items"]],
+            next_cursor=data.get("next_cursor"),
+        )
+
+
+@dataclass
+class ReceiptVerification:
+    receipt_id: str
+    receipt_version: int
+    issued_at: str
+    content_hash: Optional[str]
+    integrity: str  # "verified" | "mismatch" | "unhashed"
+    # Present only when a content hash was supplied to verify against.
+    matches_supplied_hash: Optional[bool] = None
+
+    @classmethod
+    def from_dict(cls, data: dict) -> ReceiptVerification:
+        return cls(
+            receipt_id=data["receipt_id"],
+            receipt_version=data["receipt_version"],
+            issued_at=data["issued_at"],
+            content_hash=data.get("content_hash"),
+            integrity=data["integrity"],
+            matches_supplied_hash=data.get("matches_supplied_hash"),
+        )
