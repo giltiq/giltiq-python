@@ -1,5 +1,5 @@
 from .client import Giltiq, AsyncGiltiq, GiltiqApiError
-from .models import ValidationResult, UsageResult, StatusResult, ValidateOptions, ClaimResult, ClaimStatusResult
+from .models import ValidationResult, UsageResult, StatusResult, ValidateOptions, ClaimResult, ClaimStatusResult, Receipt, ReceiptList, ReceiptVerification
 
 __all__ = [
     "Giltiq",
@@ -11,4 +11,7 @@ __all__ = [
     "ValidateOptions",
     "ClaimResult",
     "ClaimStatusResult",
+    "Receipt",
+    "ReceiptList",
+    "ReceiptVerification",
 ]
